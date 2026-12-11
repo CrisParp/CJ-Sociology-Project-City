@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MERIDIAN / Urban Observatory</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="startup" role="status" aria-live="polite">
+    <div class="startup-inner">
+      <div class="startup-grid" aria-hidden="true"></div>
+      <div class="startup-kicker">MUNICIPAL PLANNING / 52 SQ MI</div>
+      <h2>MERIDIAN / Urban Observatory</h2>
+      <p>Initializing 52 sq mi grid • Loading housing &amp; transit models</p>
+      <div class="startup-track" role="progressbar" aria-label="Startup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div class="startup-meta"><span id="startup-stage">Preparing workspace</span><span id="startup-percent">0%</span></div>
+    </div>
+  </div>
+  <header>
+    <h1>MERIDIAN <small> / URBAN OBSERVATORY</small></h1>
+    <nav>
+      <button class="tab on" data-t="mapTab">Live city</button>
+      <button class="tab" data-t="planTab">Housing &amp; Development</button>
+      <button class="tab" data-t="sumTab">Summary</button>
+    </nav>
+    <div class="tools">
+      <button id="save">Save JSON</button>
+      <button id="load">Load JSON</button>
+      <button id="png">Export PNG</button>
+      <input type="file" id="file" accept=".json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <section id="mapTab" class="page on">
+      <canvas id="map"></canvas><canvas id="motionMap" aria-hidden="true"></canvas><div id="missionDock"></div>
+      <aside id="panel"></aside>
+      <div id="studioMapTools"><button id="toggleLayers" aria-expanded="true">Layers</button><button id="toggleStats" aria-expanded="true">Metrics</button></div>
+      <div id="hud"></div>
+      <div id="quakeCard" hidden></div>
+      <div id="inspector" hidden></div>
+      <div id="banner" hidden></div>
+      <div id="busy" hidden><i></i>Updating map…</div>
+      <div id="status"></div>
+      <div id="zoom">
+        <button id="zin" title="Zoom in">+</button>
+        <button id="zout" title="Zoom out">−</button>
+        <button id="reset" title="Reset view">⟲</button>
+      </div>
+    </section>
+    <section id="planTab" class="page"></section>
+    <section id="sumTab" class="page"></section>
+  </main>
+
+  <!-- Load classic scripts in dependency order, allowing the overlay to paint first. -->
+  <script>
+    (() => {
+      const overlay = document.getElementById('startup');
+      const progress = (n, label) => {
+        overlay.querySelector('.startup-track').setAttribute('aria-valuenow', n);
+        overlay.querySelector('.startup-track i').style.width = n + '%';
+        document.getElementById('startup-stage').textContent = label;
+        document.getElementById('startup-percent').textContent = n + '%';
+      };
+      const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const load = src => new Promise((resolve, reject) => {
+        const script = document.createElement('script'); script.src = src;
+        script.onload = resolve; script.onerror = () => reject(new Error('Could not load ' + src));
+        document.body.appendChild(script);
+      });
+      (async () => {
+        try {
+          await paint();
+          for (const [src, n, label] of [['config',15,'Loading city configuration'],['model',35,'Generating city and services'],['map',75,'Preparing map renderer'],['ui',85,'Building planning workspace'],['observatory',96,'Activating live observatory'],['dimension',99,'Preparing experimental 3D']]) {
+            progress(n,label); await paint(); await load('js/' + src + '.js');
+          }
+          await paint(); progress(100,'Workspace ready');
+          await new Promise(resolve => setTimeout(resolve, 250));
+          overlay.classList.add('startup-done');
+          setTimeout(() => overlay.remove(), 420);
+        } catch (err) { progress(0,err.message + ' — reload to retry'); overlay.classList.add('startup-error'); }
+      })();
+    })();
+  </script>
+</body>
+</html>
